@@ -337,10 +337,10 @@ if run_scan:
 
             ) / residuals.std()
 
-            if abs(current_z) < 2.5:
+            if abs(current_z) < 2.25:
                 continue
 
-            if current_z > 2.5:
+            if current_z > 2.25:
 
                 signal = (
                     f"SHORT {y_name} "
