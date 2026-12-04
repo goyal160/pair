@@ -14,7 +14,7 @@ from statsmodels.tsa.stattools import (
 
 from universes.fno50 import FNO50
 from universes.fno100 import FNO100
-from universes.all_fno import ALL_FNO
+from universes.all_fno import FNO_SECTORS
 
 st.set_page_config(
     page_title="Pair Trade Screener",
@@ -34,7 +34,7 @@ universe_choice = st.sidebar.selectbox(
     [
         "FNO50",
         "FNO100",
-        "ALL_FNO"
+        "FNO_SECTORS"
     ]
 )
 
@@ -52,6 +52,22 @@ max_display = st.sidebar.slider(
     30
 )
 
+sector_choice = st.sidebar.selectbox(
+
+    "Sector",
+
+    ["ALL"]
+
+    +
+
+    sorted(
+        list(
+            FNO_SECTORS.keys()
+        )
+    )
+
+)
+
 run_scan = st.sidebar.button(
     "Run Scan"
 )
@@ -67,7 +83,23 @@ elif universe_choice == "FNO100":
     universe = FNO100
 
 else:
-    universe = ALL_FNO
+    universe = FNO_SECTORS
+
+if sector_choice != "ALL":
+
+    selected_universe = {
+
+        sector_choice:
+            FNO_SECTORS[
+                sector_choice
+            ]
+    }
+
+else:
+
+    selected_universe = (
+        FNO_SECTORS
+    )
 
 # -------------------------------------------------------
 # DOWNLOAD
@@ -198,13 +230,15 @@ if run_scan:
 
     progress = st.progress(0)
 
-    for idx, stock in enumerate(universe):
+    for idx, stock, sector in enumerate(universe):
 
-        close = load_stock(stock)
+        for stock in universe[sector]:
+        
+            close = load_stock(stock)
 
-        if close is not None:
+            if close is not None:
 
-            data[stock] = close
+                data[stock] = close
 
         progress.progress(
             (idx + 1)
@@ -216,18 +250,46 @@ if run_scan:
         f"Downloaded {len(data)} stocks"
     )
 
-    pairs = list(
-        combinations(
-            list(data.keys()),
-            2
+    pairs = []
+
+    for sector in universe:
+
+        valid_stocks = [
+
+            s
+
+            for s in universe[sector]
+
+            if s in data
+
+        ]
+
+        sector_pairs = list(
+
+            combinations(
+                valid_stocks,
+                2
+            )
+
         )
-    )
+
+        for s1, s2 in sector_pairs:
+
+            pairs.append(
+
+                (
+                    sector,
+                    s1,
+                    s2
+                )
+
+            )
 
     results = []
 
     pair_progress = st.progress(0)
 
-    for idx, (s1, s2) in enumerate(pairs):
+    for idx, (sector, s1, s2) in enumerate(pairs):
 
         try:
 
@@ -356,6 +418,9 @@ if run_scan:
 
             results.append({
 
+                "sector":
+                    sector,
+                
                 "Stock X":
                     x_name,
 
