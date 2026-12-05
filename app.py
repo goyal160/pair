@@ -230,9 +230,16 @@ if run_scan:
 
     progress = st.progress(0)
 
-    for idx, stock, sector in enumerate(universe):
+    total_stocks = sum(
+        len(stocks)
+        for stocks in selected_universe.values()
+    )
 
-        for stock in universe[sector]:
+    counter = 0
+
+    for sector, stocks in selected_universe.items():
+
+        for stock in stocks:
         
             close = load_stock(stock)
 
@@ -240,11 +247,13 @@ if run_scan:
 
                 data[stock] = close
 
-        progress.progress(
-            (idx + 1)
-            /
-            len(universe)
-        )
+            counter += 1
+
+            progress.progress(
+                counter
+                /
+                total_stocks
+            )
 
     st.success(
         f"Downloaded {len(data)} stocks"
