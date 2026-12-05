@@ -261,13 +261,13 @@ if run_scan:
 
     pairs = []
 
-    for sector in universe:
+    for sector, stocks in selected_universe.items():
 
         valid_stocks = [
 
             s
 
-            for s in universe[sector]
+            for s in stocks
 
             if s in data
 
