@@ -337,21 +337,33 @@ if run_scan:
 
             ) / residuals.std()
 
-            if abs(current_z) < 2.25:
+            z_abs = abs(current_z)
+
+            if z_abs < 2.00:
                 continue
 
-            if current_z > 2.25:
+            if z_abs >= 2.50:
+
+                status = "TRADE OPPORTUNITY"
+
+            elif z_abs >= 2.25:
+
+                status = "POTENTIAL"
+
+            else:
+
+                status = "WATCHLIST"
+
+            if current_z > 0:
 
                 signal = (
-                    f"SHORT {y_name} "
-                    f"/ LONG {x_name}"
+                    f"SHORT {y_name} / LONG {x_name}"
                 )
 
             else:
 
                 signal = (
-                    f"LONG {y_name} "
-                    f"/ SHORT {x_name}"
+                    f"LONG {y_name} / SHORT {x_name}"
                 )
 
             results.append({
@@ -377,8 +389,12 @@ if run_scan:
                 "Z Score":
                     round(current_z,2),
 
+                "Status":
+                    status,
+
                 "Signal":
                     signal
+
             })
 
         except:
@@ -390,56 +406,114 @@ if run_scan:
             len(pairs)
         )
 
-    results_df = pd.DataFrame(
-        results
-    )
+    results_df = pd.DataFrame(results)
 
-    if len(results_df) == 0:
+    if results_df.empty:
 
         st.warning(
-            "No trade opportunities found."
+            "No qualifying pairs found."
         )
 
-    else:
+        st.stop()
 
-        results_df = (
+    trade_count = len(
 
-            results_df
+        results_df[
+            results_df["Status"]
+            ==
+            "TRADE OPPORTUNITY"
+        ]
 
-            .sort_values(
-                by="Z Score",
-                key=np.abs,
-                ascending=False
-            )
+    )
 
-            .head(max_display)
+    potential_count = len(
 
+        results_df[
+            results_df["Status"]
+            ==
+            "POTENTIAL"
+        ]
+
+    )
+
+    watchlist_count = len(
+
+        results_df[
+            results_df["Status"]
+            ==
+            "WATCHLIST"
+        ]
+
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Trade Opportunities",
+        trade_count
+    )
+
+    col2.metric(
+        "Potential Pairs",
+        potential_count
+    )
+
+    col3.metric(
+        "Watchlist",
+        watchlist_count
+    )
+
+    status_rank = {
+
+        "TRADE OPPORTUNITY": 1,
+        "POTENTIAL": 2,
+        "WATCHLIST": 3
+
+    }
+
+    results_df["Status Rank"] = (
+        results_df["Status"]
+        .map(status_rank)
+    )
+
+    results_df = (
+
+        results_df
+
+        .sort_values(
+            ["Status Rank", "Z Score"],
+            ascending=[True, False]
         )
 
-        st.subheader(
-            "Pair Trade Opportunities"
+        .drop(
+            columns=["Status Rank"]
         )
 
-        st.dataframe(
-            results_df,
-            use_container_width=True
-        )
+        .head(max_display)
 
-        csv = (
-            results_df
-            .to_csv(
-                index=False
-            )
-        )
+    )
 
-        st.download_button(
-            "Download Results",
-            csv,
-            "pair_trades.csv",
-            "text/csv"
-        )
+    st.subheader(
+        "Pair Trade Opportunities"
+    )
 
-        st.metric(
-            "Pairs Found",
-            len(results_df)
-        )
+    st.dataframe(
+        results_df,
+        use_container_width=True
+    )
+
+    csv = results_df.to_csv(
+        index=False
+    )
+
+    st.download_button(
+        "Download Results",
+        csv,
+        "pair_trades.csv",
+        "text/csv"
+    )
+
+    st.metric(
+        "Pairs Found",
+        len(results_df)
+    )
