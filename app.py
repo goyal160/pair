@@ -41,9 +41,8 @@ universe_choice = st.sidebar.selectbox(
 lookback = st.sidebar.slider(
     "Lookback Days",
     50,
-    100,
     300,
-    200
+    50
 )
 
 max_display = st.sidebar.slider(
